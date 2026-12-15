@@ -33,6 +33,21 @@ def _dec(v):
         return None
 
 
+
+def _real_drops(db, deals, limit, max_rates=6):
+    """Keep only products that are in stock and genuinely below their own 30-day typical price,
+    so a "price drops" list never shows a usual-price or sold-out row."""
+    out, boards = [], {}
+    for d in deals:
+        b = rate_board(db, d["card"], max_rates=max_rates)
+        if not b or b["low"] is None or not b["deal"] or b["deal"]["score"] < 85:
+            continue
+        out.append(d)
+        boards[d["card"].product.id] = b
+        if len(out) >= limit:
+            break
+    return out, boards
+
 @router.get("/")
 def home(request: Request, db: Session = Depends(get_db), _u=Depends(current_user)):
     cats = db.scalars(select(Category).order_by(Category.name)).all()
@@ -42,9 +57,8 @@ def home(request: Request, db: Session = Depends(get_db), _u=Depends(current_use
     groups = sorted(groups.items(), key=lambda g: GROUP_ORDER.index(g[0]) if g[0] in GROUP_ORDER else 99)
     retailers = db.scalars(select(Retailer).where(Retailer.status == "active", Retailer.verified)
                            .order_by(Retailer.name)).all()
-    popular, _, _ = search_products(db, "", limit=8)
-    deals = top_price_drops(db, limit=6)
-    boards = {d["card"].product.id: rate_board(db, d["card"], max_rates=4) for d in deals[:3]}
+    popular, _, _ = search_products(db, "", limit=10)
+    deals, boards = _real_drops(db, top_price_drops(db, limit=12), limit=4, max_rates=4)
     stores_live = db.scalar(select(func.count()).select_from(Retailer).where(Retailer.status == "active")) or 0
     products_live = db.scalar(select(func.count()).select_from(Product)) or 0
     return render(request, "home.html", {"categories": cats, "groups": groups, "retailers": retailers,
@@ -58,8 +72,7 @@ def deals_page(request: Request, cat: str = "", db: Session = Depends(get_db), _
     all_deals = top_price_drops(db, limit=48)
     if cat:
         all_deals = [d for d in all_deals if d["card"].product.category and d["card"].product.category.slug == cat]
-    all_deals = all_deals[:24]
-    boards = {d["card"].product.id: rate_board(db, d["card"]) for d in all_deals}
+    all_deals, boards = _real_drops(db, all_deals, limit=24)
     cats = db.scalars(select(Category).order_by(Category.name)).all()
     return render(request, "deals.html", {"deals": all_deals, "boards": boards, "categories": cats,
                                           "current_cat": cat})

@@ -7,7 +7,7 @@
 
 <div class="cols" style="align-items:start">
   <form class="card form" method="get" action="/pta-calculator">
-    <h3>1. Select Phone or Enter USD Value</h3>
+    <h2 class="h3">1. Select Phone or Enter USD Value</h2>
     <label>Popular Phone Preset
       <select name="preset" onchange="this.form.usd.value='';this.form.submit()">
         <option value="">-- Custom USD Value --</option>
@@ -24,7 +24,7 @@
   </form>
 
   <div class="card">
-    <h3>2. Estimated FBR PTA Registration Tax</h3>
+    <h2 class="h3">2. Estimated FBR PTA Registration Tax</h2>
     <p class="small mute" style="margin-top:0">
       {% if result.matched_preset %}<b>{{ result.matched_preset }}</b> · {% endif %}
       FBR Valuation: <b>${{ result.usd_value }}</b> · {{ result.slab }}

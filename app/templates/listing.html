@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{% if category %}{{ category.name }} prices in Pakistan{% elif q %}{{ q }}: price in every store{% else %}All products{% endif %} | {{ settings.SITE_NAME }}{% endblock %}
-{% block description %}{% if category %}{{ category.name }} prices across Pakistani stores, side by side: cheapest store, real sales and fake ones.{% elif q %}{{ q }} price in Pakistan at every store, side by side, with real and fake sales marked.{% else %}Every product, every store's price, side by side.{% endif %}{% endblock %}
+{% block description %}{% if category %}{{ category.name }} prices across Pakistani stores, side by side: cheapest store, real sales and fake ones.{% elif q %}{{ q }} prices at every Pakistani store, side by side, with the cheapest store circled and fake sales marked.{% else %}Every product, every store's price, side by side.{% endif %}{% endblock %}
 {% block head %}{% if q or page > 1 %}<meta name="robots" content="noindex,follow">{% endif %}{% endblock %}
 {% block content %}
 <div class="results-head">

@@ -33,7 +33,7 @@
 <div class="grid">
   {% for it in items %}{% set c = it.card %}{% set bp = it.best_plan %}
   <a class="pcard" href="/p/{{ c.product.slug }}">
-    <div class="img">{% if c.product.image_url %}<img loading="lazy" src="{{ c.product.image_url }}" alt="{{ c.product.title }}" onerror="this.onerror=null;this.src='/static/placeholder.svg'">{% else %}<img loading="lazy" src="/static/placeholder.svg" alt="">{% endif %}</div>
+    <div class="img">{% if c.product.image_url %}<img loading="lazy" width="600" height="600" src="{{ c.product.image_url }}" alt="{{ c.product.title }}" onerror="this.onerror=null;this.src='/static/placeholder.svg'">{% else %}<img loading="lazy" width="200" height="200" src="/static/placeholder.svg" alt="">{% endif %}</div>
     <div class="body">
       <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap">
         <span class="badge good">{{ bp.monthly|pkr }}/mo × {{ bp.months }}</span>

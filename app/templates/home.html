@@ -10,13 +10,20 @@
     <button type="submit">Rate dekho</button>
   </form>
   <p class="facts num"><span><span class="live" aria-hidden="true"></span><b>{{ stores_live }}</b> stores on the board</span><span><b>{{ products_live }}</b> products</span><span>“Was” prices checked against <b>30 days</b> of history</span></p>
+  {% if deals %}{% set hd = deals[0] %}{% set p = hd.card.product %}{% set hb = boards.get(p.id) %}{% if hb %}
+  <aside class="hero-board" aria-labelledby="hb-title">
+    <p class="hb-k"><span class="live" aria-hidden="true"></span>Live on the board</p>
+    <h2 id="hb-title" class="hb-title"><a href="/p/{{ p.slug }}{% if hb.variant %}?v={{ hb.variant.id }}{% endif %}">{{ p.title }}</a></h2>
+    {% set b = dict(hb, rates=hb.rates[:3]) %}{% set src = 'hero' %}
+    <div class="board" data-tick><div>{% include "_rates.html" %}</div></div>
+  </aside>{% endif %}{% endif %}
   <p class="try"><span>Try</span>{% for t in ['iPhone 15', 'Galaxy A55', 'earbuds', 'Khaadi', 'air conditioner'] %}<a href="/search?q={{ t|urlencode }}">{{ t }}</a>{% endfor %}</p>
 </section>
 
-{% if deals %}
+{% if deals|length > 1 %}
 <div class="sec-head"><h2>Today's board</h2><a class="more" href="/deals">All real price drops<span class="arrow" aria-hidden="true">→</span></a></div>
 <ol class="board" data-tick>
-  {% for d in deals[:3] %}{% set c = d.card %}{% set b = boards.get(c.product.id) %}{% set hx = 'h3' %}{% set from_search = '' %}{% include "_board_row.html" %}{% endfor %}
+  {% for d in deals[1:4] %}{% set c = d.card %}{% set b = boards.get(c.product.id) %}{% set hx = 'h3' %}{% set from_search = '' %}{% include "_board_row.html" %}{% endfor %}
 </ol>
 {% endif %}
 
@@ -43,7 +50,7 @@
 
 {% if popular %}
 <div class="sec-head"><h2>{{ _("Popular comparisons") }}</h2><a class="more" href="/search">All products<span class="arrow" aria-hidden="true">→</span></a></div>
-<div class="grid">{% for c in popular %}{% include "_card.html" %}{% endfor %}</div>
+<div class="grid home-popular">{% for c in popular %}{% include "_card.html" %}{% endfor %}</div>
 {% endif %}
 
 <div class="sec-head"><h2>Sell online in Pakistan?</h2></div>

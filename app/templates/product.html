@@ -1,7 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ p.title }}{% if variant and variant.label != 'Standard' %} {{ variant.label }}{% endif %} price in Pakistan | {{ settings.SITE_NAME }}{% endblock %}
-{% block description %}Compare {{ p.title }} prices from {{ offers|length }} Pakistani stores. Lowest price {{ current_low|pkr }}. Check 30-day Deal Truth Score, HBL/Alfalah bank discounts, BaadMay BNPL, and price history.{% endblock %}
-{% block og_image %}{{ p.image_url if p.image_url and p.image_url.startswith("http") else settings.BASE_URL ~ "/static/og.png" }}{% endblock %}
+{% block title %}{% set t = p.title ~ ((' ' ~ variant.label) if variant and variant.label != 'Standard' else '') %}{{ t|truncate(44, True, '…') }} price in Pakistan | {{ settings.SITE_NAME }}{% endblock %}
+{% block description %}{{ p.title|truncate(60, True, '…') }}: {{ offers|length }} Pakistani stores compared. Lowest {{ current_low|pkr }}, 30-day price history, fake sales marked.{% endblock %}
 {% block head %}
 {% if offers %}<script type="application/ld+json">{{ jsonld(p, variant, offers)|safe }}</script>{% endif %}
 {% endblock %}
@@ -116,9 +115,9 @@
           {% if o.original_price and o.original_price > o.price %}<div class="small mute">Store 'was': <s>{{ o.original_price|pkr }}</s> (-{{ o.claimed_discount_pct }}%)</div>{% endif %}
           {% if aud and aud.badge %}<div style="margin-top:3px"><span class="badge {{ aud.tone }}">{{ aud.badge }}</span></div>{% endif %}
           {% if o.delivered_price is not none and o.shipping_cost > 0 %}<div class="small mute">{{ o.delivered_price|pkr }} delivered</div>{% endif %}</td>
-        <td>{% if o.shipping_cost is none %}<span class="mute">{{ _("Unknown") }}</span>{% elif o.shipping_cost == 0 %}{{ _("Free") }}{% else %}{{ o.shipping_cost|pkr }}{% endif %}</td>
-        <td class="small">{{ o.warranty_type or 'n/a' }}<br><span class="mute">{{ o.condition|replace('_',' ')|capitalize }}</span></td>
-        <td class="small">{% if o.stock_status == 'out_of_stock' %}<span class="badge bad">{{ _("Out of stock") }}</span>{% elif o.stock_status == 'preorder' %}<span class="badge warn">Pre-order</span>{% else %}<span class="badge good">{{ _("In stock") }}</span>{% endif %}
+        <td data-label="{{ _('Shipping') }}">{% if o.shipping_cost is none %}<span class="mute">{{ _("Unknown") }}</span>{% elif o.shipping_cost == 0 %}{{ _("Free") }}{% else %}{{ o.shipping_cost|pkr }}{% endif %}</td>
+        <td class="small" data-label="{{ _('Warranty') }}">{{ o.warranty_type or 'Not stated' }}<br><span class="mute">{{ o.condition|replace('_',' ')|capitalize }}</span></td>
+        <td class="small" data-label="{{ _('Stock') }}">{% if o.stock_status == 'out_of_stock' %}<span class="badge bad">{{ _("Out of stock") }}</span>{% elif o.stock_status == 'preorder' %}<span class="badge warn">Pre-order</span>{% else %}<span class="badge good">{{ _("In stock") }}</span>{% endif %}
           <div class="mute">{{ _("Last checked") }} {{ o.checked_at|ago }}</div>{% if fr == 'stale' %}<span class="badge warn">{{ _("Stale price") }}</span>{% endif %}</td>
         <td><a class="btn primary small" href="/go/{{ o.id }}" rel="nofollow sponsored noopener" target="_blank">{{ _("Visit store") }} <span class="arrow" aria-hidden="true">↗</span></a>
           <details class="small" style="margin-top:6px"><summary class="mute" style="cursor:pointer">{{ _("Report incorrect price") }}</summary>

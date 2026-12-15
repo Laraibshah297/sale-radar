@@ -293,7 +293,7 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "icon": "🟡",
             "tone": "blue",
             "headline": "Compare store warranty & apply a bank/wallet card",
-            "reason": f"Tracked across {stores_count} verified stores. Select your bank card below to unlock extra checkout savings.",
+            "reason": f"Tracked across {stores_count} stores. Select your bank card below to unlock extra checkout savings.",
         }
     drop = float(deal.get("drop_pct", 0.0))
     cur = float(current_low)
@@ -305,8 +305,8 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "verdict": "STRONG BUY NOW",
             "icon": "🟢",
             "tone": "good",
-            "headline": f"At 30-day price floor: Rs {saved:,} below typical market rate",
-            "reason": "Historical data shows prices rarely dip lower than this level outside clearance. Lock in this offer before stock runs out.",
+            "headline": f"Lowest in 30 days: Rs {saved:,} under the typical price",
+            "reason": "This is the lowest price any store has charged in the last 30 days. Prices can still change; set an alert if you want to wait for lower.",
         }
     if drop >= 1.5:
         return {
@@ -323,7 +323,7 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "icon": "🔴",
             "tone": "bad",
             "headline": f"Currently above 30-day typical price (Rs {int(med_30):,})",
-            "reason": f"Retailers raised prices recently. Unless urgent, set a Price Alert for Rs {target:,} or wait for the next campaign.",
+            "reason": f"Prices went up recently. If it can wait, set a Price Alert for Rs {target:,} or wait for the next campaign.",
         }
     return {
         "verdict": "BUY WITH BANK CARD",

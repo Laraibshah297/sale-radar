@@ -16,7 +16,7 @@
 <meta name="twitter:card" content="summary">
 <link rel="preload" href="/static/fonts/board-600_900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/text-400_700-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/app.css?v=5">
+<link rel="stylesheet" href="/static/app.css?v=7">
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#121411">
@@ -48,7 +48,7 @@
   <a href="{{ href }}" {% if here == href %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </div></nav>
 <main id="main" tabindex="-1"><div class="wrap">
-{% if sample_data %}<div class="sample-banner" role="note"><b aria-hidden="true">●</b><span>{{ sample_notice }}</span></div>{% endif %}
+{% if sample_data and not status_code %}<details class="sample-banner" role="note"><summary><b aria-hidden="true">●</b><span>Sample data: these prices are simulated, not real store prices.</span></summary><p>{{ sample_notice }}</p></details>{% endif %}
 {% if flash %}<div class="flash {{ 'err' if flash.kind == 'err' else '' }}" role="status">{{ flash.msg }}</div>{% endif %}
 {% block content %}{% endblock %}
 </div></main>
@@ -62,6 +62,6 @@
     <a href="/api/docs">API</a>{% if not user %}<a href="/login">Log in</a>{% endif %}
   </nav>
 </div></footer>
-<script src="/static/board.js?v=1" defer></script>
+<script src="/static/board.js?v=2" defer></script>
 </body>
 </html>
