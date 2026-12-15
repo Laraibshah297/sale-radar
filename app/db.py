@@ -62,6 +62,7 @@ _NEW_COLUMNS = [
     ("retailers", "open_parcel", "BOOLEAN DEFAULT FALSE"),
     ("retailers", "bank_partners", "VARCHAR(300)"),
     ("retailers", "bnpl_partners", "VARCHAR(200)"),
+    ("retailers", "is_sample", "BOOLEAN DEFAULT FALSE"),
 ]
 
 

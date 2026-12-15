@@ -15,7 +15,7 @@
   {% if r.cod_available %}<span class="badge">💵 COD</span>{% endif %}
 </td>
 <td>{{ counts.get(r.id, 0) }}</td>
-<td>{% if r.verified %}<span class="badge blue">✔ Verified</span>{% else %}<span class="badge">Listed</span>{% endif %}</td></tr>
+<td>{% if r.is_sample %}<span class="badge warn" title="Simulated listing, not supplied by this store">Sample data</span>{% elif r.verified %}<span class="badge blue">✔ Verified</span>{% else %}<span class="badge">Listed</span>{% endif %}</td></tr>
 {% else %}<tr><td colspan=6 class="mute">No stores in this category yet.</td></tr>{% endfor %}
 </tbody></table></div>
 {% endblock %}

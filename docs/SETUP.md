@@ -22,7 +22,8 @@ cd sale-radar
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 
-# Initialize database & load 14 fictional demo stores + 45-day price history
+# Initialize database & load the SAMPLE catalog (16 real store names, simulated prices + 45-day history;
+# flagged is_sample, shown with a sample-data banner)
 .venv/bin/python -m app.cli seed-demo
 
 # Optional: load 22 real Pakistani prospect stores (admin-only status='prospect')
@@ -83,7 +84,7 @@ SaleRadar includes `vercel.json` and `api/index.py` for zero-configuration Verce
    vercel deploy --prod --yes
    ```
 3. **Database Options on Vercel:**
-   - **Instant Preview / Demo Mode (Zero Config):** When deployed without `DATABASE_URL`, SaleRadar automatically uses `/tmp/saleradar.db` and seeds the 14 demo stores, 50+ products, 900+ offers, and 45-day price history on cold start (`AUTO_SEED_DEMO=1`).
+   - **Instant Preview / Demo Mode (Zero Config):** When deployed without `DATABASE_URL`, SaleRadar automatically uses `/tmp/saleradar.db` and seeds the sample catalog (16 sample stores, 54 products, simulated offers and 45-day price history, shown with a sample-data banner) on cold start (`AUTO_SEED_DEMO=1`).
    - **Persistent Production Mode:** Attach a **Vercel Postgres (Neon)** or **Supabase Postgres** database in Vercel Project Settings. SaleRadar automatically normalizes `POSTGRES_URL` / `DATABASE_URL` (`postgres://` -> `postgresql+psycopg://`) and provisions tables + `pg_trgm` indexes on boot.
 
 ---

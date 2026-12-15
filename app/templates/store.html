@@ -4,7 +4,7 @@
 <div class="cols">
 <div class="card">
   <h1>{{ r.name }}
-    {% if r.verified %}<span class="badge blue">✔ Verified store</span>{% else %}<span class="badge">Not yet verified</span>{% endif %}
+    {% if r.is_sample %}<span class="badge warn">Sample data: not supplied by this store</span>{% elif r.verified %}<span class="badge blue">✔ Verified store</span>{% else %}<span class="badge">Not yet verified</span>{% endif %}
     {% if r.trust_score %}<span class="badge good">★ Trust {{ r.trust_score }}/10</span>{% endif %}
   </h1>
   {% if r.description %}<p>{{ r.description }}</p>{% endif %}

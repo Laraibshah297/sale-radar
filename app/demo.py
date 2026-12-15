@@ -1,8 +1,12 @@
-"""Real-world Pakistani product & retailer reference catalog for SaleRadar v3.0.
+"""Sample (demo) catalog for SaleRadar.
 
-Includes 15 well-known Pakistani retail profiles (with realistic trust scores,
-Open-Parcel / COD policies, Bank Card & BNPL partners) and 54 real top-selling
-products across all 13 categories with verified high-resolution product photography.
+Uses the names and domains of well-known Pakistani stores and real product
+models so the site looks realistic, but EVERYTHING ELSE IS SIMULATED: prices,
+crossed-out "was" prices, promo codes, shipping fees, stock, the 45-day price
+history, and store perks (COD, open parcel, bank/BNPL partners). None of these
+stores supplied this data or agreed to be listed. Seeded stores are marked
+`is_sample=True`, are never marked verified, and the site shows a sample-data
+banner while they are active. Replace them with permissioned feeds before launch.
 """
 import itertools
 import random
@@ -15,6 +19,32 @@ from sqlalchemy import delete, func, select
 from .filters import CATEGORY_PRESETS
 from .importer import import_rows
 from .models import Category, Offer, PriceHistory, Product, Retailer, now
+
+SAMPLE_NOTES = ("SAMPLE DATA: loaded by the demo seeder. Prices, history and perks are simulated; "
+                "this store has not supplied data, agreed to be listed, or been verified.")
+# permission_reference written by earlier seeder versions, which marked these stores as verified
+LEGACY_SEED_REFERENCE = "Public catalog & pilot partner reference"
+
+
+def _mark_sample(r: Retailer) -> None:
+    r.is_sample = True
+    r.verified = False
+    r.verification_notes = SAMPLE_NOTES
+    r.permission_reference = None
+    r.trust_score = None  # an invented rating of a real business is not shown
+
+
+def relabel_legacy_sample_stores(db) -> int:
+    """Databases seeded by earlier versions hold the same simulated stores marked as verified.
+    Mark them as sample data. Safe to run on every start."""
+    n = 0
+    for r in db.scalars(select(Retailer).where(Retailer.permission_reference == LEGACY_SEED_REFERENCE,
+                                               Retailer.is_sample.is_not(True))):
+        _mark_sample(r)
+        n += 1
+    if n:
+        db.commit()
+    return n
 
 # (name, domain, search_tpl, city, verified, delivery, categories, warranty, trust, cod, open_parcel, banks, bnpl)
 STORES = [
@@ -368,7 +398,8 @@ def seed(db, force: bool = False):
         db.execute(delete(Retailer).where(Retailer.status != "prospect"))
         db.flush()
     elif db.scalar(select(Retailer).where(Retailer.domain == STORES[0][1])):
-        return "real reference catalog already loaded"
+        relabel_legacy_sample_stores(db)
+        return "sample catalog already loaded"
 
     rnd = random.Random(42)
     for group, name, slug, keys in CATEGORY_PRESETS:
@@ -382,13 +413,12 @@ def seed(db, force: bool = False):
         existing = db.scalar(select(Retailer).where(Retailer.domain == dom))
         if existing:
             existing.status = "active"
-            existing.verified = verified
-            existing.trust_score = trust
             existing.cod_available = cod
             existing.open_parcel = open_p
             existing.bank_partners = banks
             existing.bnpl_partners = bnpl
             r = existing
+            _mark_sample(r)
         else:
             slug = dom.replace("pk.", "").replace("www.", "").split(".")[0]
             r = Retailer(
@@ -397,23 +427,22 @@ def seed(db, force: bool = False):
                 domain=dom,
                 city=city,
                 status="active",
-                verified=verified,
-                verification_notes="Verified Pakistan retail catalog & business domain",
                 delivery_regions=regions,
-                phone="021-111-000-111",
-                email=f"support@{dom}",
                 feed_method="csv",
-                permission_reference="Public catalog & pilot partner reference",
-                description=f"{name} ({dom}) — verified online store delivering across {regions}.",
+                description=(f"Sample listing for {name} ({dom}). Prices and details on this site are "
+                             "simulated for demonstration and do not come from this store."),
                 plan="pro" if i in (0, 1, 9, 10) else "free",
-                trust_score=trust,
                 cod_available=cod,
                 open_parcel=open_p,
                 bank_partners=banks,
                 bnpl_partners=bnpl,
             )
+            _mark_sample(r)
             db.add(r)
         retailers.append((r, search_tpl, cats, warranty))
+    db.flush()
+    for r, *_ in retailers:
+        r.trust_score = None  # the column default (9.0) fills in on insert, so clear it afterwards
     db.flush()
 
     # Ensure every product is carried by at least 2 relevant stores so shoppers always get multi-store comparison
@@ -484,4 +513,5 @@ def seed(db, force: bool = False):
         o.checked_at = now() - timedelta(hours=rnd.choice([1, 2, 4, 8, 18, 52]))
     db.commit()
     n = db.scalar(select(func.count()).select_from(Offer))
-    return f"Pakistani catalog loaded: {len(retailers)} verified stores, {len(PRODUCTS)} real products with images, {n} offers"
+    return (f"Sample catalog loaded (simulated prices, not real store data): {len(retailers)} sample stores, "
+            f"{len(PRODUCTS)} products with images, {n} offers")

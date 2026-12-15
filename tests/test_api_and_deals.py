@@ -1,5 +1,5 @@
 """Tests for SaleRadar v2.0 & v3.0 market-differentiating features:
-- Real Pakistani catalog with verified product images
+- Sample catalog: simulated data is labelled as such on pages, API and MCP
 - Fake Markdown Detector ('Was' price audit) & Promo codes
 - Bank Card & Digital Wallet Stacking Optimizer (/bank-deals & net_price_with_card)
 - Official FBR DIRBS PTA Tax Calculator (/pta-calculator & Non-PTA landed cost alert)
@@ -84,9 +84,9 @@ def _seed_with_history(db, store):
     return o1
 
 
-def test_real_pakistani_catalog_has_real_products_and_images(db):
+def test_sample_catalog_has_products_and_images(db):
     msg = seed_real_catalog(db)
-    assert "real products with images" in msg
+    assert "Sample catalog loaded" in msg and "simulated" in msg
     products = db.scalars(select(Product)).all()
     assert len(products) >= 50
     for p in products:
@@ -232,3 +232,48 @@ def test_mcp_jsonrpc_server_all_6_tools(db, store, client):
     ).json()
     assert call_adv["result"]["isError"] is False
     assert p.slug in call_adv["result"]["content"][0]["text"]
+
+
+def test_sample_catalog_is_labelled_everywhere(db, client):
+    from app.models import Retailer
+    seed_real_catalog(db)
+    stores = db.scalars(select(Retailer).where(Retailer.status == "active")).all()
+    assert stores and all(r.is_sample and not r.verified and r.trust_score is None
+                          and r.permission_reference is None for r in stores)
+
+    home = client.get("/").text
+    assert "sample-banner" in home and "simulated" in home
+    slug = db.scalars(select(Product)).first().slug
+    page = client.get(f"/p/{slug}").text
+    assert "Sample price" in page and "✔ Verified</span>" not in page
+    assert "Sample data" in client.get("/stores").text
+
+    detail = client.get(f"/api/v1/products/{slug}").json()
+    assert detail["sample_data"] is True and "simulated" in detail["data_notice"]
+    assert detail["offers"] and all(o["sample_data"] for o in detail["offers"])
+    assert client.get("/api/v1/stores").json()["sample_data"] is True
+    assert client.get("/api/v1/deals").json()["sample_data"] is True
+    mcp = client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                        "params": {"name": "search_products", "arguments": {"query": "samsung"}}})
+    assert '"sample_data": true' in mcp.json()["result"]["content"][0]["text"]
+
+
+def test_no_sample_banner_for_real_stores(db, client, store):
+    assert "sample-banner" not in client.get("/").text
+    assert client.get("/api/v1/stores").json()["sample_data"] is False
+
+
+def test_legacy_seeded_stores_are_relabelled(db):
+    from app.demo import LEGACY_SEED_REFERENCE, relabel_legacy_sample_stores
+    from app.models import Retailer
+    old = Retailer(name="PriceOye", slug="priceoye", domain="priceoye.pk", status="active", verified=True,
+                   trust_score=9.8, permission_reference=LEGACY_SEED_REFERENCE)
+    real = Retailer(name="Real", slug="real", domain="real.pk", status="active", verified=True,
+                    permission_reference="signed agreement 2026-12-01")
+    db.add_all([old, real])
+    db.commit()
+    assert relabel_legacy_sample_stores(db) == 1
+    db.refresh(old)
+    db.refresh(real)
+    assert old.is_sample and not old.verified and old.trust_score is None
+    assert real.verified and not real.is_sample

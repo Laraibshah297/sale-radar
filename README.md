@@ -5,7 +5,9 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-REST%20%2B%20MCP%203.0-009688)](#rest-api-v1--mcp-server)
 [![Vercel Live](https://img.shields.io/badge/Vercel-Live%20Production-black)](https://sale-radar-tau.vercel.app)
 
-**SaleRadar** (`https://sale-radar-tau.vercel.app`) is a production-ready, Pakistan-first **price comparison engine, fake-markdown detector, bank-card & BNPL optimizer, FBR PTA tax calculator, and AI shopping concierge** covering **54+ real best-selling products with high-resolution product images** across **16 Pakistani retail stores** (*PriceOye, Telemart, Mega.pk, CZone, PakLap, Friends Home, Metro Online, Zero Lifestyle, Audionic, Outfitters, Khaadi, Gul Ahmed Ideas, Sapphire, Ndure, Naheed.pk, Vegas.pk*).
+**SaleRadar** (`https://sale-radar-tau.vercel.app`) is a production-ready, Pakistan-first **price comparison engine, fake-markdown detector, bank-card & BNPL optimizer, FBR PTA tax calculator, and AI shopping concierge** built for permissioned store feeds.
+
+> **⚠ Sample data.** The demo catalog (`seed-demo`, and the auto-seeded Vercel deployment) lists 54 real product models under the names of 16 well-known Pakistani stores (*PriceOye, Telemart, Mega.pk, CZone, PakLap, Friends Home, Metro Online, Zero Lifestyle, Audionic, Outfitters, Khaadi, Gul Ahmed Ideas, Sapphire, Ndure, Naheed.pk, Vegas.pk*), but **every price, "was" price, promo code, shipping fee, stock status, price history and store perk is simulated**. None of these stores supplied data, agreed to be listed, or has been verified. Seeded stores are flagged `is_sample`, never shown as verified, and the site shows a sample-data banner (and the API/MCP returns `sample_data: true` with a `data_notice`) while any of them is active. Product images are illustrative stock photos.
 
 ---
 
@@ -65,7 +67,7 @@
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m app.cli seed-demo --force      # Loads 16 verified PK stores & 54 real products with images
+.venv/bin/python -m app.cli seed-demo --force      # Loads the SAMPLE catalog: 16 stores, 54 products, simulated prices & history
 .venv/bin/python -m app.cli create-admin you@saleradar.pk
 .venv/bin/uvicorn app.main:app --reload             # http://localhost:8000
 ```

@@ -11,7 +11,7 @@
 | **Smart AI Budget Shopping Concierge** | `/advisor` | Shoppers select Category + Max PKR Budget + Use-Case Priority (`Gaming`, `Camera`, `Battery`, `University/Office`, `Overall Value`) + Bank Card to get top objective, zero-sponsor-bias recommendations. |
 | **Store Trust Score & Open-Parcel Badges** | `/p/{slug}`, `/stores`, `/store/{slug}` | Displays verified **Store Trust Score (`★ 9.8/10`)**, **`📦 Open Parcel Before Payment`** guarantee, and **`💵 COD`** indicators on every offer row. |
 | **1-Click WhatsApp Deal Share & Watchlist** | `/watchlist` & `/p/{slug}` | Instant WhatsApp deal summary sharing (`wa.me`) and zero-login session Watchlist with bulk WhatsApp shopping list export. |
-| **54+ Real Pakistani Products with Verified Images** | Entire Catalog | Real best-selling models across Samsung, Apple, Xiaomi, Infinix, Tecno, Google Pixel, HP Victus, Lenovo ThinkPad, MacBook Air, Zero Lifestyle, Audionic, Anker, TCL, Gree, Haier, Outfitters, Khaadi, Gul Ahmed, Sapphire, Ndure, CeraVe, The Ordinary & Saeed Ghani — every item paired with verified high-res photography. |
+| **Sample Catalog (simulated data)** | Demo seed only | 54 real product models (Samsung, Apple, Xiaomi, Infinix, HP, Lenovo, Outfitters, Khaadi, CeraVe…) with illustrative stock images, listed under 16 real store names with **simulated** prices, history and perks. Seeded stores are flagged `is_sample`, never verified, and trigger a site-wide sample-data banner plus `sample_data: true` in the API/MCP. |
 
 ---
 

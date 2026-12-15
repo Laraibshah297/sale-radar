@@ -35,6 +35,7 @@
   <a href="/merchants">🏪 {{ _("List your store") }}</a>
 </div></div>
 <main><div class="wrap">
+{% if sample_data %}<div class="notice sample-banner" role="note"><b>⚠</b> {{ sample_notice }}</div>{% endif %}
 {% if flash %}<div class="flash {{ 'err' if flash.kind == 'err' else '' }}" role="status">{{ flash.msg }}</div>{% endif %}
 {% block content %}{% endblock %}
 </div></main>

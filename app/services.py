@@ -41,6 +41,18 @@ def humanize_age(ts: datetime) -> str:
     return f"{int(h // 24)} days ago"
 
 
+SAMPLE_DATA_NOTICE = (
+    "Sample data: prices, price history, discounts and store details shown for stores marked as sample "
+    "are simulated for demonstration. They are not real prices from those stores, and those stores "
+    "have not partnered with or been verified by this site.")
+
+
+def sample_data_active(db: Session) -> bool:
+    """True while any active store's listings come from the demo seeder (simulated data)."""
+    return db.scalar(select(Retailer.id).where(Retailer.is_sample.is_(True), Retailer.status == "active")
+                     .limit(1)) is not None
+
+
 def visible_offer_filter():
     return and_(Offer.active.is_(True), Offer.match_status == "matched", Offer.variant_id.is_not(None),
                 Offer.checked_at >= now() - timedelta(hours=settings.HIDE_HOURS),

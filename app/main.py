@@ -22,6 +22,9 @@ def create_app(init: bool = True) -> FastAPI:
         raise RuntimeError("Set a real SECRET_KEY in production")
     if init:
         init_db()
+        with SessionLocal() as db:
+            from .demo import relabel_legacy_sample_stores
+            relabel_legacy_sample_stores(db)
         if settings.AUTO_SEED_DEMO:
             with SessionLocal() as db:
                 from .models import Retailer
