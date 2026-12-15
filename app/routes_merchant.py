@@ -23,7 +23,7 @@ PLANS = {
     "free": {"name": "Free listing", "price": "PKR 0", "features": [
         "Up to 500 offers", "CSV / Google Sheet uploads", "Feed health and rejected-row reports",
         "30-day click totals"]},
-    "pro": {"name": "Merchant Pro", "price": "PKR 5,000–15,000 / month (pilot pricing)", "features": [
+    "pro": {"name": "Merchant Pro", "price": "PKR 5,000 to 15,000 / month (pilot pricing)", "features": [
         "Unlimited offers", "Scheduled feed URL imports", "Daily click analytics by product",
         "Competitor price monitoring", "Priority support"]},
 }

@@ -8,11 +8,11 @@
 <div class="tablewrap"><table><thead><tr><th>Store</th><th>Sells</th><th>City</th><th>Trust &amp; Perks</th><th>Offers</th><th>Status</th></tr></thead><tbody>
 {% for r in retailers %}<tr><td><a href="/store/{{ r.slug }}"><b>{{ r.name }}</b></a><div class="small mute">{{ r.domain }}</div></td>
 <td class="small">{% for c in store_cats.get(r.id, []) %}<a href="/c/{{ c.slug }}">{{ c.name }}</a>{{ ', ' if not loop.last }}{% endfor %}</td>
-<td>{{ r.city or '—' }}</td>
+<td>{{ r.city or 'n/a' }}</td>
 <td class="small">
-  {% if r.trust_score %}<span class="badge good">★ {{ r.trust_score }}/10</span>{% endif %}
-  {% if r.open_parcel %}<span class="badge blue">📦 Open Parcel</span>{% endif %}
-  {% if r.cod_available %}<span class="badge">💵 COD</span>{% endif %}
+  {% if r.trust_score %}<span class="badge good">{{ r.trust_score }}/10</span>{% endif %}
+  {% if r.open_parcel %}<span class="badge blue">Open Parcel</span>{% endif %}
+  {% if r.cod_available %}<span class="badge">COD</span>{% endif %}
 </td>
 <td>{{ counts.get(r.id, 0) }}</td>
 <td>{% if r.is_sample %}<span class="badge warn" title="Simulated listing, not supplied by this store">Sample data</span>{% elif r.verified %}<span class="badge blue">✔ Verified</span>{% else %}<span class="badge">Listed</span>{% endif %}</td></tr>

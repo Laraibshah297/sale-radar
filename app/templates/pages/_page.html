@@ -1,4 +1,4 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} | {{ settings.SITE_NAME }}{% endblock %}
 {% block content %}<article class="card" style="max-width:820px"><h1>{{ title }}</h1>{% block page %}{% endblock %}
-<p class="small mute">Questions? <a href="/contact">Contact us</a> or email {{ settings.CONTACT_EMAIL }}.</p></article>{% endblock %}
+<p class="small mute">Questions? <a href="/contact">Contact us</a>{% if "example.com" not in settings.CONTACT_EMAIL %} or email {{ settings.CONTACT_EMAIL }}{% endif %}.</p></article>{% endblock %}

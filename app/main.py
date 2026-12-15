@@ -73,7 +73,7 @@ def create_app(init: bool = True) -> FastAPI:
             return JSONResponse({"error": exc.detail, "status_code": exc.status_code}, status_code=exc.status_code)
         titles = {404: "Page not found", 403: "Not allowed", 400: "Something is wrong with that request"}
         return render(request, "pages/message.html",
-                      {"title": titles.get(exc.status_code, "Error"),
+                      {"title": titles.get(exc.status_code, "Error"), "status_code": exc.status_code,
                        "body": exc.detail if exc.status_code != 404 else
                        "We couldn't find that page. Try searching instead."},
                       status_code=exc.status_code)

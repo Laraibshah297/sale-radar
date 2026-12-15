@@ -2,7 +2,7 @@
 {% block title %}Buy Now Pay Later (BNPL) & 0% Installment Planner Pakistan | {{ settings.SITE_NAME }}{% endblock %}
 {% block description %}Find smartphones, laptops, ACs, and fashion you can buy on monthly installments in Pakistan via BaadMay (Debit Card 3x), KalPay Halal, QistBazaar CNIC, or Bank 0% EMI.{% endblock %}
 {% block content %}
-<h1>📅 Pakistan BNPL & Easy Installment Affordability Planner</h1>
+<h1>Pay in parts</h1>
 <p class="mute">Over 70% of Pakistani shoppers don't use credit cards. Filter products you can afford today using <b>Debit Card 3x Split (BaadMay / KalPay Halal)</b>, <b>CNIC-Only Installments (QistBazaar)</b>, or <b>0% Bank Credit Card EMI</b>.</p>
 
 <form class="card form" method="get" action="/installments" style="max-width:none;margin-bottom:20px">
@@ -19,14 +19,14 @@
     <label>Financing Type
       <select name="provider">
         <option value="" {{ 'selected' if not provider }}>All (Debit BNPL + CNIC + Bank EMI)</option>
-        <option value="baadmay" {{ 'selected' if provider=='baadmay' }}>BaadMay (Debit Card 3x — No Credit Card)</option>
+        <option value="baadmay" {{ 'selected' if provider=='baadmay' }}>BaadMay (debit card, 3 parts, no credit card)</option>
         <option value="kalpay" {{ 'selected' if provider=='kalpay' }}>KalPay (Shariah-Compliant Halal 3x)</option>
-        <option value="qistbazaar" {{ 'selected' if provider=='qistbazaar' }}>QistBazaar (CNIC Only — 12 Months)</option>
+        <option value="qistbazaar" {{ 'selected' if provider=='qistbazaar' }}>QistBazaar (CNIC only, 12 months)</option>
         <option value="alfa" {{ 'selected' if provider=='alfa' }}>Bank 0% Markup Credit Card EMI (6 Months)</option>
       </select>
     </label>
   </div>
-  <div><button class="primary">Show Affordable Products (≤ Rs {{ "{:,}".format(monthly) }}/month)</button></div>
+  <div><button class="primary">Show what fits Rs {{ "{:,}".format(monthly) }} a month</button></div>
 </form>
 
 {% if items %}

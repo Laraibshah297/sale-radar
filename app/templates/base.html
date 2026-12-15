@@ -2,51 +2,66 @@
 <html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ur' else 'ltr' }}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}{{ settings.SITE_NAME }}: {{ _("Compare real prices from verified Pakistani stores") }}{% endblock %}</title>
-<meta name="description" content="{% block description %}Compare phone, laptop and electronics prices across verified Pakistani online stores. See delivered price, warranty, stock and when each price was last checked.{% endblock %}">
-{% block head %}{% endblock %}
-<link rel="stylesheet" href="/static/app.css?v=1">
+<meta name="description" content="{% block description %}Search any product and see every Pakistani store's price side by side, which store is cheapest, and which sales are real or inflated.{% endblock %}">
+<link rel="canonical" href="{{ settings.BASE_URL }}{{ request.url.path }}">
+<meta property="og:site_name" content="{{ settings.SITE_NAME }}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ settings.BASE_URL }}{{ request.url.path }}">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+<meta property="og:image" content="{% block og_image %}{{ settings.BASE_URL }}/static/og.png{% endblock %}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
+<link rel="preload" href="/static/fonts/board-600_900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/text-400_700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css?v=5">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/static/manifest.json">
-<meta name="theme-color" content="#17365d">
+<meta name="theme-color" content="#121411">
+<script>document.documentElement.classList.add('js')</script>
+{% block head %}{% endblock %}
 </head>
 <body>
+{% set here = request.url.path %}
+<a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
-  <a class="logo" href="/">Sale<span>Radar</span></a>
+  <a class="logo" href="/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".55"/><g class="sweep"><path d="M12 12 L12 1.5 A10.5 10.5 0 0 1 21.1 6.8 Z" fill="#D3261C" opacity=".9"/></g><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
+    <span>Sale <span style="color:#D3261C">Radar</span></span></a>
   <form class="topsearch" action="/search" role="search">
-    <input name="q" value="{{ q or '' }}" placeholder="{{ _('Search phones, laptops, clothes, shoes…') }}" aria-label="{{ _('Search') }}">
-    <button class="primary" type="submit">{{ _("Search") }}</button>
+    <label class="vh" for="q-top">{{ _("Search") }}</label>
+    <input id="q-top" name="q" value="{{ q or '' }}" placeholder="{{ _('Search phones, laptops, clothes, shoes…') }}" autocomplete="off" enterkeyhint="search">
+    <button type="submit">{{ _("Search") }}</button>
   </form>
-  <nav class="links">
-    <a href="/deals">🔥 {{ _("Live Deals") }}</a>
-    <a class="hide-sm" href="/advisor">🤖 {{ _("Smart Advisor") }}</a>
-    <a class="hide-sm" href="/compare">⚖ {{ _("Compare") }}</a>
-    <a href="/watchlist">❤ {{ _("Saved") }}{% if saved_count %} ({{ saved_count }}){% endif %}</a>
-    {% if lang == 'ur' %}<a href="/lang/en">English</a>{% else %}<a href="/lang/ur">اردو</a>{% endif %}
+  <nav class="links" aria-label="Main">
+    <a href="/deals" {% if here == '/deals' %}aria-current="page"{% endif %}>{{ _("Live Deals") }}</a>
+    <a class="hide-sm" href="/compare" {% if here == '/compare' %}aria-current="page"{% endif %}>{{ _("Compare") }}</a>
+    <a href="/watchlist" {% if here == '/watchlist' %}aria-current="page"{% endif %}>{{ _("Saved") }}{% if saved_count %}<span class="count">{{ saved_count }}</span>{% endif %}</a>
+    {% if lang == 'ur' %}<a href="/lang/en" lang="en">English</a>{% else %}<a href="/lang/ur" lang="ur">اردو</a>{% endif %}
     {% if user %}<a href="{{ '/merchant' if user.role == 'merchant' else '/admin' }}">Dashboard</a>{% endif %}
   </nav>
 </div></header>
-<div class="subbar"><div class="wrap">
-  <a href="/bank-deals">💳 {{ _("Bank Discounts") }} (HBL, Alfalah, Meezan, JazzCash)</a>
-  <a href="/installments">📅 {{ _("Installments") }} (BaadMay 3x, KalPay, 0% EMI)</a>
-  <a href="/pta-calculator">📱 {{ _("PTA Tax") }} Calculator</a>
-  <a href="/advisor">🤖 Budget Shopping Concierge</a>
-  <a href="/stores">✔ {{ _("Verified stores") }}</a>
-  <a href="/merchants">🏪 {{ _("List your store") }}</a>
-</div></div>
-<main><div class="wrap">
-{% if sample_data %}<div class="notice sample-banner" role="note"><b>⚠</b> {{ sample_notice }}</div>{% endif %}
+<nav class="subbar" aria-label="Tools"><div class="wrap">
+  {% for href, label in [('/bank-deals', _('Bank Discounts')), ('/installments', _('Installments')), ('/pta-calculator', _('PTA Tax') ~ ' calculator'), ('/advisor', 'Budget advisor'), ('/stores', 'Stores'), ('/merchants', _('List your store'))] %}
+  <a href="{{ href }}" {% if here == href %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</div></nav>
+<main id="main" tabindex="-1"><div class="wrap">
+{% if sample_data %}<div class="sample-banner" role="note"><b aria-hidden="true">●</b><span>{{ sample_notice }}</span></div>{% endif %}
 {% if flash %}<div class="flash {{ 'err' if flash.kind == 'err' else '' }}" role="status">{{ flash.msg }}</div>{% endif %}
 {% block content %}{% endblock %}
 </div></main>
 <footer><div class="wrap">
-  <div><b>{{ settings.SITE_NAME }}</b><br>{{ _("We are not the seller. Prices and stock can change; always verify at the retailer's checkout.") }}</div>
-  <div style="display:flex;gap:14px;flex-wrap:wrap">
+  <p class="mark" aria-hidden="true">Sale<span>Radar</span></p>
+  <p class="note">{{ _("We are not the seller. Prices and stock can change; always verify at the retailer's checkout.") }} Every “was” price is checked against what we saw in the last 30 days.</p>
+  <nav aria-label="Footer">
     <a href="/page/about">{{ _("About") }}</a><a href="/page/how-prices-are-checked">{{ _("How prices are checked") }}</a>
     <a href="/page/affiliate-disclosure">{{ _("Affiliate disclosure") }}</a><a href="/page/privacy">{{ _("Privacy") }}</a>
     <a href="/page/terms">{{ _("Terms") }}</a><a href="/contact">{{ _("Contact") }}</a><a href="/contact?kind=correction">Corrections</a>
-    {% if not user %}<a href="/login">Log in</a>{% endif %}
-  </div>
+    <a href="/api/docs">API</a>{% if not user %}<a href="/login">Log in</a>{% endif %}
+  </nav>
 </div></footer>
+<script src="/static/board.js?v=1" defer></script>
 </body>
 </html>

@@ -205,3 +205,20 @@ def test_price_alert_double_opt_in(db, store, client):
     assert check_alerts(db, log=lambda *_: None) == 1
     assert check_alerts(db, log=lambda *_: None) == 0  # no repeat for the same price
     assert "unsubscribe" in db.scalars(select(EmailOutbox)).all()[-1].body
+
+
+def test_search_result_rate_board_shows_every_store_for_one_variant(db, store, client):
+    from app.services import rate_board
+    seed(db)
+    cards, _, _ = search_products(db, "galaxy a55")
+    b = rate_board(db, cards[0])
+    # Both variants are sold by both stores: the board must keep one variant, never mix them.
+    assert len({r["offer"].variant_id for r in b["rates"]}) == 1
+    assert {r["store"].domain for r in b["rates"]} == {"alpha.pk", "beta.pk"}
+    prices = [r["price"] for r in b["rates"]]
+    assert prices == sorted(prices)
+    assert [r["best"] for r in b["rates"]] == [True, False]
+    assert b["spread"] == prices[-1] - prices[0]
+    html = client.get("/search?q=galaxy+a55").text
+    assert "Cheapest" in html and "Alpha Mobiles" in html and "Beta Tech" in html
+    assert "/go/" in html

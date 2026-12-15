@@ -238,6 +238,48 @@ def top_price_drops(db: Session, limit: int = 24) -> list[dict]:
     return deals[:limit]
 
 
+def rate_board(db: Session, card: "ProductCard", max_rates: int = 6) -> dict | None:
+    """One search result as a rate board: for the product's main variant (the one most stores
+    sell, so 128GB and 256GB are never mixed), each store's best new-condition price, its
+    claimed sale ("was" price and %), and our audit of that claim against 30-day history.
+    Cheapest in-stock store first."""
+    offers = [o for o in card.offers if o.variant_id is not None]
+    if not offers:
+        return None
+    by_variant = defaultdict(list)
+    for o in offers:
+        by_variant[o.variant_id].append(o)
+    vid = max(by_variant, key=lambda k: (len({o.retailer_id for o in by_variant[k]}),
+                                         -min(float(o.price) for o in by_variant[k])))
+    variant = next((v for v in card.product.variants if v.id == vid), None)
+    v_offers = [o for o in by_variant[vid] if o.condition == "new"] or by_variant[vid]
+    best_per_store = {}
+    for o in v_offers:
+        cur = best_per_store.get(o.retailer_id)
+        key = (o.stock_status == "out_of_stock", o.price)
+        if cur is None or key < (cur.stock_status == "out_of_stock", cur.price):
+            best_per_store[o.retailer_id] = o
+    ranked = sorted(best_per_store.values(), key=lambda o: (o.stock_status == "out_of_stock", o.price))
+    in_stock = [o for o in ranked if o.stock_status != "out_of_stock"]
+    low = min((o.price for o in in_stock), default=None)
+    deal = deal_quality(low, price_history(db, variant, days=45)) if variant else None
+    rates = []
+    for o in ranked[:max_rates]:
+        audit = offer_deal_audit(o, deal)
+        rates.append({
+            "offer": o, "store": o.retailer, "price": o.price, "was": o.original_price,
+            "claimed_pct": o.claimed_discount_pct, "fake": audit["fake_markdown"],
+            "real_drop_pct": audit["real_drop_pct"], "promo": o.promo_code,
+            "out": o.stock_status == "out_of_stock",
+            "best": o.stock_status != "out_of_stock" and o.price == low,
+        })
+    high = max((o.price for o in in_stock), default=None)
+    on_sale = sum(1 for r in rates if r["claimed_pct"] and not r["fake"])
+    return {"variant": variant, "rates": rates, "more": max(0, len(ranked) - max_rates), "deal": deal,
+            "low": low, "spread": (high - low) if (high is not None and low is not None) else None,
+            "on_sale": on_sale, "fakes": sum(1 for r in rates if r["fake"])}
+
+
 # ---------------------------------------------------------------- search
 
 @dataclass
@@ -260,7 +302,7 @@ def card_for(product: Product, offers: list[Offer]) -> ProductCard:
     storages = sorted({v.storage for v in product.variants if v.storage}, key=lambda x: value_sort_key("storage", x))
     sizes = sorted({v.size for v in product.variants if v.size}, key=lambda x: value_sort_key("size", x))
     if sizes:
-        key_spec = f"Sizes {sizes[0]}–{sizes[-1]}" if len(sizes) > 2 else "Sizes " + ", ".join(sizes)
+        key_spec = f"Sizes {sizes[0]} to {sizes[-1]}" if len(sizes) > 2 else "Sizes " + ", ".join(sizes)
     else:
         key_spec = ", ".join(storages[:3]) or (product.model_number or "")
     return ProductCard(product, lowest, min(deliv) if deliv else None,
