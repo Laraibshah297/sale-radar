@@ -12,7 +12,8 @@ from .mailer import send_email
 from .models import ImportRun, Offer, PriceAlert, Retailer, now
 from .services import offers_for_variant
 
-UA = f"{settings.SITE_NAME}Bot/1.0 (+{settings.BASE_URL}/about)"
+UA = (f"{settings.SITE_NAME.replace(' ', '')}Bot/1.0 (+{settings.BASE_URL}/about)"
+      if settings.BASE_URL.startswith("https://") else f"{settings.SITE_NAME.replace(' ', '')}Bot/1.0")
 
 
 def fetch(url: str, retries: int = 3) -> httpx.Response:
@@ -34,9 +35,10 @@ def fetch(url: str, retries: int = 3) -> httpx.Response:
     raise RuntimeError("unreachable")
 
 
-def shopify_rows(retailer: Retailer, max_pages: int = 20):
-    """Only for retailers that gave permission (permission_reference set).
-    Reads the store's public Shopify product feed."""
+def shopify_rows(retailer: Retailer, max_pages: int = 20, pause: float = 1.5):
+    """Reads the store's Shopify product list (/products.json). Used for stores that gave
+    permission (permission_reference) and for stores marked public_feed."""
+    from .public_feeds import category_for
     base = retailer.feed_url.rstrip("/") if retailer.feed_url else f"https://{retailer.domain}"
     for page in range(1, max_pages + 1):
         data = fetch(f"{base}/products.json?limit=250&page={page}").json()
@@ -54,17 +56,27 @@ def shopify_rows(retailer: Retailer, max_pages: int = 20):
                     "retailer_sku": str(v.get("sku") or v.get("id")),
                     "product_title": f"{p.get('title')} {v.get('title') if v.get('title') != 'Default Title' else ''}".strip(),
                     "brand": p.get("vendor") or retailer.name,
-                    "model_number": v.get("sku") or "",
+                    # Public-feed stores: one product per Shopify product (sizes and colours are its
+                    # variants), so the product's handle is the model; otherwise the variant SKU.
+                    "model_number": (p.get("handle") or "") if retailer.public_feed else (v.get("sku") or ""),
                     "gtin": v.get("barcode") or "",
-                    "category": p.get("product_type") or "",
+                    "category": category_for(retailer, p) if retailer.public_feed else (p.get("product_type") or ""),
                     "storage_capacity": named.get("storage") or next((o for o in opts if o and "gb" in o.lower()), ""),
                     "variant_size": named.get("size") or named.get("shoe size") or "",
                     "variant_colour": named.get("color") or named.get("colour") or "",
                     "price": v.get("price"),
+                    "original_price": v.get("compare_at_price") if _num(v.get("compare_at_price")) > _num(v.get("price")) else "",
                     "stock_status": "in_stock" if v.get("available", True) else "out_of_stock",
                     "image_url": imgs[0]["src"] if imgs else "",
                 }
-        time.sleep(1.5)
+        time.sleep(pause)
+
+
+def _num(x) -> float:
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def run_feed(db: Session, retailer: Retailer) -> ImportRun:
@@ -75,10 +87,17 @@ def run_feed(db: Session, retailer: Retailer) -> ImportRun:
         return import_csv_text(db, text, source="feed_url", retailer=retailer, filename=retailer.feed_url,
                                allow_create=False, full_snapshot=True)
     if retailer.feed_method == "shopify":
-        if not retailer.permission_reference:
-            raise PermissionError("Shopify import needs the retailer's written permission recorded first")
-        return import_rows(db, shopify_rows(retailer), source="shopify", retailer=retailer,
-                           filename=retailer.domain, allow_create=False, full_snapshot=True)
+        if not (retailer.permission_reference or retailer.public_feed):
+            raise PermissionError("Shopify import needs the retailer's permission recorded, "
+                                  "or the store marked as a public feed")
+        if retailer.public_feed:
+            from .public_feeds import robots_allows
+            if not robots_allows(retailer):
+                raise PermissionError(f"{retailer.domain}/robots.txt does not allow reading /products.json")
+        # Public-feed stores sell their own catalog, so their products are created on import.
+        return import_rows(db, shopify_rows(retailer, max_pages=settings.PUBLIC_FEED_MAX_PAGES if retailer.public_feed else 20),
+                           source="shopify", retailer=retailer, filename=retailer.domain,
+                           allow_create=bool(retailer.public_feed), full_snapshot=True)
     raise ValueError("retailer has no automatic feed")
 
 

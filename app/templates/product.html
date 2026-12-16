@@ -96,6 +96,7 @@
       <tr class="{{ 'offer-best' if loop.first and o.stock_status != 'out_of_stock' }}">
         <td><a href="/store/{{ o.retailer.slug }}"><b>{{ o.retailer.name }}</b></a>
           {% if o.retailer.is_sample %}<span class="badge warn" title="Simulated price for demonstration, not supplied by this store">Sample price</span>{% endif %}
+          {% if o.retailer.public_feed %}<span class="badge" title="Read from the store's public website. This store is not a Sale Radar partner.">From store website</span>{% endif %}
           {% if o.retailer.verified %}<span class="badge blue" title="Business identity and contact details verified">✔ Verified</span>{% endif %}
           {% if o.retailer.trust_score %}<span class="badge good" title="SaleRadar Store Trust Score">{{ o.retailer.trust_score }}/10</span>{% endif %}
           <div class="small mute">{{ o.retailer_title }}</div>

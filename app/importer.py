@@ -152,7 +152,7 @@ def upsert_offer(db: Session, retailer: Retailer, row: dict, run: ImportRun | No
     """Returns 'ok' or 'review'."""
     offer = db.scalar(select(Offer).where(Offer.retailer_id == retailer.id,
                                           Offer.retailer_sku == row["retailer_sku"]))
-    m = match_row(db, row, retailer.id, allow_create)
+    m = match_row(db, row, retailer.id, allow_create, own_catalog=bool(retailer.public_feed))
     changed = offer is None
     if offer is None:
         offer = Offer(retailer=retailer, retailer_sku=row["retailer_sku"])

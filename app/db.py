@@ -63,6 +63,7 @@ _NEW_COLUMNS = [
     ("retailers", "bank_partners", "VARCHAR(300)"),
     ("retailers", "bnpl_partners", "VARCHAR(200)"),
     ("retailers", "is_sample", "BOOLEAN DEFAULT FALSE"),
+    ("retailers", "public_feed", "BOOLEAN DEFAULT FALSE"),
 ]
 
 

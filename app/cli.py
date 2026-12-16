@@ -4,6 +4,8 @@
   create-admin EMAIL           create an admin user (prints a temporary password)
   seed-demo                    load clearly-labelled demo stores, products and history
   seed-prospects               add real stores to approach (admin-only outreach list)
+  enable-public-feeds [DOMAIN...]  make the stores with a public Shopify product list live
+  remove-sample-data           delete the simulated sample stores, offers and products
   import-csv FILE [--retailer SLUG]
   run-feeds                    import every active retailer's feed URL / permitted feed
   check-alerts                 email price alerts that hit their target
@@ -28,6 +30,8 @@ def main(argv=None):
     a = sub.add_parser("create-admin"); a.add_argument("email"); a.add_argument("--password")
     sd = sub.add_parser("seed-demo"); sd.add_argument("--force", action="store_true")
     sub.add_parser("seed-prospects")
+    ep = sub.add_parser("enable-public-feeds"); ep.add_argument("domains", nargs="*")
+    sub.add_parser("remove-sample-data")
     i = sub.add_parser("import-csv"); i.add_argument("file"); i.add_argument("--retailer")
     for c in ("run-feeds", "check-alerts", "run-jobs", "scheduler"):
         sub.add_parser(c)
@@ -52,6 +56,14 @@ def main(argv=None):
         from .prospects import seed_prospects
         with SessionLocal() as db:
             print(seed_prospects(db))
+    elif args.cmd == "enable-public-feeds":
+        from .public_feeds import enable_public_feeds
+        with SessionLocal() as db:
+            print(enable_public_feeds(db, args.domains or None))
+    elif args.cmd == "remove-sample-data":
+        from .public_feeds import remove_sample_data
+        with SessionLocal() as db:
+            print(remove_sample_data(db))
     elif args.cmd == "import-csv":
         from .importer import import_csv_text
         with SessionLocal() as db:
