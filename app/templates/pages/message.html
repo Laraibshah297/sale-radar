@@ -1,3 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} | {{ settings.SITE_NAME }}{% endblock %}
-{% block content %}<div class="card" style="max-width:640px"><h1>{{ title }}</h1><p>{{ body }}</p><p><a class="btn" href="/">Go to home page</a></p></div>{% endblock %}
+{% block content %}
+<section class="statement" style="border-bottom:0">
+  <h1 class="page-title"{% if status_code != 404 %} style="font-size:var(--t-xl);text-transform:none"{% endif %}>{% if status_code == 404 %}Yeh rate<br>board pe<br>nahi<span class="r">.</span>{% else %}{{ title }}{% endif %}</h1>
+  <p class="lede">{% if status_code == 404 %}{{ title }}. {% endif %}{{ body }}</p>
+  <form action="/search" role="search">
+    <label class="vh" for="q-err">Search a product</label>
+    <input id="q-err" name="q" placeholder="Search any product…" autocomplete="off">
+    <button type="submit">Rate dekho</button>
+  </form>
+  <p class="try"><a href="/">Home</a><a href="/deals">Real price drops</a><a href="/stores">Stores</a></p>
+</section>
+{% endblock %}

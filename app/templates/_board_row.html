@@ -1,0 +1,23 @@
+{# One product as a row on the rate board. Needs: c (ProductCard), b (rate_board result or None), hx (h2|h3) #}
+{% set p = c.product %}
+{% set vq = '?v=' ~ b.variant.id if b and b.variant else '' %}
+<li class="prow">
+  <a class="thumb" href="/p/{{ p.slug }}{{ vq }}" tabindex="-1" aria-label="{{ p.title }}">
+    <img loading="lazy" decoding="async" width="112" height="112" src="{{ p.image_url or '/static/placeholder.svg' }}" alt="" onerror="this.onerror=null;this.src='/static/placeholder.svg'"></a>
+  <div class="what">
+    <span class="meta">{{ p.brand }}{% if p.category %} · {{ p.category.name }}{% endif %}</span>
+    <{{ hx }}><a href="/p/{{ p.slug }}{{ vq }}{{ ('&' if vq else '?') ~ 'ref=search' if from_search else '' }}">{{ p.title }}</a></{{ hx }}>
+    {% if b and b.variant and b.variant.label != 'Standard' %}<span class="meta">{{ b.variant.label }}</span>{% endif %}
+    {% if b and b.low %}
+    <div class="low"><span class="meta">from</span><strong>{{ b.low|pkr }}</strong></div>
+    <span class="meta num">{{ c.stores }} {{ _("stores") }}{% if b.spread %} · up to {{ b.spread|pkr }} apart{% endif %}</span>
+    {% if b.deal %}<span class="verdict {{ b.deal.tone }}"><i aria-hidden="true"></i>{{ b.deal.label }}</span>{% endif %}
+    {% elif not c.in_stock %}<p class="meta">{{ _("Out of stock") }} everywhere right now.</p>{% endif %}
+  </div>
+  <div class="rates-col">
+    {% if b and b.rates %}
+    {% include "_rates.html" %}
+    <a class="allstores" href="/p/{{ p.slug }}{{ vq }}">Compare {% if b.more %}all {{ b.rates|length + b.more }} stores{% else %}delivery, warranty &amp; history{% endif %} <span class="arrow" aria-hidden="true">→</span></a>
+    {% else %}<p class="meta">No live store prices right now. <a href="/p/{{ p.slug }}">Set a price alert</a>.</p>{% endif %}
+  </div>
+</li>

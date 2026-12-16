@@ -21,9 +21,10 @@ from .mailer import send_email
 from .models import Category, PriceAlert, Product, Retailer, Variant
 from .pakistan_market import (BANK_CARDS, ai_buy_verdict, calculate_installments,
                               estimate_pta_tax, net_price_with_card)
-from .services import (bank_card_deals, card_for, deal_quality, freshness,
+from .services import (SAMPLE_DATA_NOTICE, bank_card_deals, card_for, deal_quality, freshness,
                        offer_deal_audit, offers_for_variant, price_history,
-                       search_products, smart_budget_advisor, top_price_drops)
+                       sample_data_active, search_products, smart_budget_advisor,
+                       top_price_drops)
 
 router = APIRouter()
 
@@ -32,6 +33,14 @@ class AlertCreateRequest(BaseModel):
     variant_id: int = Field(..., description="Target variant ID")
     email: str = Field(..., description="Shopper email address")
     target_price: float = Field(..., gt=0, description="Target price in PKR")
+
+
+def _notice(db: Session) -> dict:
+    """Flags responses while simulated demo stores are live, so API and MCP clients
+    (including AI agents) do not present sample prices as real store prices."""
+    if sample_data_active(db):
+        return {"sample_data": True, "data_notice": SAMPLE_DATA_NOTICE}
+    return {"sample_data": False}
 
 
 def _serialize_offer(o, category_slug=None, dq=None, card_slug: str = "") -> dict:
@@ -45,6 +54,7 @@ def _serialize_offer(o, category_slug=None, dq=None, card_slug: str = "") -> dic
             "slug": o.retailer.slug,
             "domain": o.retailer.domain,
             "verified": o.retailer.verified,
+            "sample_data": bool(o.retailer.is_sample),
             "city": o.retailer.city,
             "trust_score": o.retailer.trust_score,
             "cod_available": o.retailer.cod_available,
@@ -52,6 +62,7 @@ def _serialize_offer(o, category_slug=None, dq=None, card_slug: str = "") -> dic
             "bank_partners": (o.retailer.bank_partners or "").split(",") if o.retailer.bank_partners else [],
             "bnpl_partners": (o.retailer.bnpl_partners or "").split(",") if o.retailer.bnpl_partners else [],
         },
+        "sample_data": bool(o.retailer.is_sample),
         "retailer_sku": o.retailer_sku,
         "retailer_title": o.retailer_title,
         "price": float(o.price),
@@ -122,6 +133,7 @@ def api_stores(verified_only: bool = False, db: Session = Depends(get_db)):
         q = q.where(Retailer.verified.is_(True))
     rs = db.scalars(q.order_by(Retailer.verified.desc(), Retailer.name)).all()
     return {
+        **_notice(db),
         "count": len(rs),
         "stores": [
             {
@@ -132,6 +144,7 @@ def api_stores(verified_only: bool = False, db: Session = Depends(get_db)):
                 "city": r.city,
                 "delivery_regions": r.delivery_regions,
                 "verified": r.verified,
+                "sample_data": bool(r.is_sample),
                 "trust_score": r.trust_score,
                 "cod_available": r.cod_available,
                 "open_parcel": r.open_parcel,
@@ -173,6 +186,7 @@ def api_search_products(
         offset=offset,
     )
     return {
+        **_notice(db),
         "query": q,
         "total": total,
         "fuzzy_fallback_used": fuzzy,
@@ -224,6 +238,7 @@ def api_product_detail(
         for pl in (calculate_installments(current_low, cat_slug) if current_low else [])
     ]
     return {
+        **_notice(db),
         "id": p.id,
         "title": p.title,
         "slug": p.slug,
@@ -274,6 +289,7 @@ def api_live_deals(category: str | None = None, limit: int = Query(20, ge=1, le=
         deals = [d for d in deals if d["card"].product.category and d["card"].product.category.slug == category]
     deals = deals[:limit]
     return {
+        **_notice(db),
         "count": len(deals),
         "deals": [
             {
@@ -304,6 +320,7 @@ def api_bank_deals(
         raise HTTPException(400, f"Unsupported card '{card}'. Choose one of {list(BANK_CARDS.keys())}")
     rows = bank_card_deals(db, card_slug=c_slug, category_slug=category, limit=limit)
     return {
+        **_notice(db),
         "card": {k: (float(v) if isinstance(v, Decimal) else v) for k, v in BANK_CARDS[c_slug].items()},
         "count": len(rows),
         "deals": [
@@ -381,6 +398,7 @@ def api_smart_advisor(
         limit=limit,
     )
     return {
+        **_notice(db),
         "budget_pkr": budget_pkr,
         "category": category,
         "priority": priority,
@@ -439,7 +457,7 @@ def api_create_alert(body: AlertCreateRequest, db: Session = Depends(get_db)):
 MCP_TOOLS = [
     {
         "name": "search_products",
-        "description": "Search Pakistani e-commerce products by brand, model, Roman Urdu keywords, or category and return lowest verified prices with images.",
+        "description": "Search Pakistani e-commerce products by brand, model, Roman Urdu keywords, or category and return lowest verified prices with images. If the result has sample_data=true, tell the user the prices are simulated sample data, not real store prices.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -452,7 +470,7 @@ MCP_TOOLS = [
     },
     {
         "name": "get_product_offers_and_truth_score",
-        "description": "Fetch verified store offers, AI Buy/Wait verdict, bank card net prices, BNPL installments, and fake-markdown audit for a product slug.",
+        "description": "Fetch verified store offers, AI Buy/Wait verdict, bank card net prices, BNPL installments, and fake-markdown audit for a product slug. If the result has sample_data=true, tell the user the prices are simulated sample data, not real store prices.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -464,7 +482,7 @@ MCP_TOOLS = [
     },
     {
         "name": "get_verified_price_drops",
-        "description": "List live verified deals where the current price is strictly below the 30-day observed median price.",
+        "description": "List live verified deals where the current price is strictly below the 30-day observed median price. If the result has sample_data=true, tell the user the prices are simulated sample data, not real store prices.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -499,7 +517,7 @@ MCP_TOOLS = [
     },
     {
         "name": "recommend_best_products_for_budget",
-        "description": "Smart AI shopping concierge that recommends top verified products in Pakistan for a given PKR budget, category, priority, and bank card.",
+        "description": "Smart AI shopping concierge that recommends top verified products in Pakistan for a given PKR budget, category, priority, and bank card. If the result has sample_data=true, tell the user the prices are simulated sample data, not real store prices.",
         "inputSchema": {
             "type": "object",
             "properties": {

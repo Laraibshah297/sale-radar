@@ -4,15 +4,15 @@
 <div class="cols">
 <div class="card">
   <h1>{{ r.name }}
-    {% if r.verified %}<span class="badge blue">✔ Verified store</span>{% else %}<span class="badge">Not yet verified</span>{% endif %}
-    {% if r.trust_score %}<span class="badge good">★ Trust {{ r.trust_score }}/10</span>{% endif %}
+    {% if r.is_sample %}<span class="badge warn">Sample data: not supplied by this store</span>{% elif r.public_feed %}<span class="badge">Prices from the store's public website. Not a Sale Radar partner.</span>{% elif r.verified %}<span class="badge blue">✔ Verified store</span>{% else %}<span class="badge">Not yet verified</span>{% endif %}
+    {% if r.trust_score %}<span class="badge good">Trust {{ r.trust_score }}/10</span>{% endif %}
   </h1>
   {% if r.description %}<p>{{ r.description }}</p>{% endif %}
   <div class="chips" style="margin:10px 0">
-    {% if r.open_parcel %}<span class="badge good">📦 Open Parcel Before Payment</span>{% endif %}
-    {% if r.cod_available %}<span class="badge">💵 Cash on Delivery (COD)</span>{% endif %}
-    {% if r.bank_partners %}<span class="badge blue">💳 Bank Discounts: {{ r.bank_partners|upper }}</span>{% endif %}
-    {% if r.bnpl_partners %}<span class="badge spon">📅 BNPL: {{ r.bnpl_partners|title }}</span>{% endif %}
+    {% if r.open_parcel %}<span class="badge good">Open Parcel Before Payment</span>{% endif %}
+    {% if r.cod_available %}<span class="badge">Cash on Delivery (COD)</span>{% endif %}
+    {% if r.bank_partners %}<span class="badge blue">Bank Discounts: {{ r.bank_partners|upper }}</span>{% endif %}
+    {% if r.bnpl_partners %}<span class="badge spon">BNPL: {{ r.bnpl_partners|title }}</span>{% endif %}
   </div>
   <ul class="trust">
     <li>Website: <a href="https://{{ r.domain }}" rel="nofollow noopener" target="_blank">{{ r.domain }}</a></li>

@@ -1,0 +1,19 @@
+{# Store rates for one product. Needs: p (Product), b (rate_board result), src (click source) #}
+    <ul class="rates" aria-label="Store prices for {{ p.title }}">
+      {% for r in b.rates %}
+      <li style="--i:{{ loop.index0 }}">
+        <a class="rate{{ ' best' if r.best }}{{ ' out' if r.out }}" href="/go/{{ r.offer.id }}?src={{ src or 'board' }}" rel="nofollow noopener" target="_blank">
+          <span class="store">{{ r.store.name }}<span class="arrow" aria-hidden="true">↗</span>{% if r.store.is_sample %}<span class="vh"> (sample price)</span>{% endif %}{% if r.store.public_feed %}<span class="vh"> (price from the store's website)</span>{% endif %}</span>
+          <span class="sale">
+            {% if r.best %}<span class="tag-best">Cheapest</span>{% endif %}
+            {% if r.out %}{{ _("Out of stock") }}
+            {% elif r.claimed_pct %}
+              {% if r.fake %}<span class="was fake num" title="This 'was' price is higher than the 30-day typical price">{{ r.was|pkr }}</span><span class="fake-note">Fake sale</span>
+              {% else %}<span class="was num">{{ r.was|pkr }}</span><span class="pct">−{{ r.claimed_pct }}%</span>{% endif %}
+            {% elif r.promo %}<span class="promo">Code {{ r.promo }}</span>{% endif %}
+          </span>
+          <span class="rs num">{% if r.best %}<svg class="ring" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="20" rx="48" ry="18"/></svg>{% endif %}<span class="roll"><span>{{ r.price|pkr }}</span></span></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>

@@ -67,7 +67,7 @@ BANK_CARDS = {
         "max_cap": Decimal("1500"),
         "min_spend": Decimal("1500"),
         "type": "Free Virtual / Debit Card",
-        "note": "5% instant discount up to Rs 1,500 — no credit card required",
+        "note": "5% instant discount up to Rs 1,500, no credit card required",
     },
     "jazzcash": {
         "slug": "jazzcash",
@@ -271,15 +271,15 @@ def _pta_slab_label(usd: float) -> str:
     if usd <= 30:
         return "Tier 1 (Up to $30)"
     if usd <= 100:
-        return "Tier 2 ($30 – $100)"
+        return "Tier 2 ($30 to $100)"
     if usd <= 200:
-        return "Tier 3 ($100 – $200)"
+        return "Tier 3 ($100 to $200)"
     if usd <= 350:
-        return "Tier 4 ($200 – $350)"
+        return "Tier 4 ($200 to $350)"
     if usd <= 500:
-        return "Tier 5 ($350 – $500)"
+        return "Tier 5 ($350 to $500)"
     if usd <= 700:
-        return "Tier 6 ($500 – $700)"
+        return "Tier 6 ($500 to $700)"
     return "Tier 7 (Above $700 Flagship)"
 
 
@@ -293,7 +293,7 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "icon": "🟡",
             "tone": "blue",
             "headline": "Compare store warranty & apply a bank/wallet card",
-            "reason": f"Tracked across {stores_count} verified stores. Select your bank card below to unlock extra checkout savings.",
+            "reason": f"Tracked across {stores_count} stores. Select your bank card below to unlock extra checkout savings.",
         }
     drop = float(deal.get("drop_pct", 0.0))
     cur = float(current_low)
@@ -305,15 +305,15 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "verdict": "STRONG BUY NOW",
             "icon": "🟢",
             "tone": "good",
-            "headline": f"At 30-day price floor — Rs {saved:,} below typical market rate",
-            "reason": "Historical data shows prices rarely dip lower than this level outside clearance. Lock in this offer before stock runs out.",
+            "headline": f"Lowest in 30 days: Rs {saved:,} under the typical price",
+            "reason": "This is the lowest price any store has charged in the last 30 days. Prices can still change; set an alert if you want to wait for lower.",
         }
     if drop >= 1.5:
         return {
             "verdict": "GOOD TIME TO BUY",
             "icon": "🟢",
             "tone": "good",
-            "headline": f"Trading {drop:.1f}% below 30-day median — genuine discount",
+            "headline": f"Trading {drop:.1f}% below 30-day median: a genuine discount",
             "reason": "Price is verified below the 30-day average. Stack a partner Bank Card or Wallet offer below for maximum savings.",
         }
     if cur > med_30 * 1.03:
@@ -323,12 +323,12 @@ def ai_buy_verdict(current_low: Decimal | None, deal: dict | None, stores_count:
             "icon": "🔴",
             "tone": "bad",
             "headline": f"Currently above 30-day typical price (Rs {int(med_30):,})",
-            "reason": f"Retailers raised prices recently. Unless urgent, set a Price Alert for Rs {target:,} or wait for the next campaign.",
+            "reason": f"Prices went up recently. If it can wait, set a Price Alert for Rs {target:,} or wait for the next campaign.",
         }
     return {
         "verdict": "BUY WITH BANK CARD",
         "icon": "🟡",
         "tone": "blue",
-        "headline": "Steady market price — beat the 30-day low using Bank / Wallet discounts",
+        "headline": "Steady market price. Beat the 30-day low using Bank / Wallet discounts",
         "reason": "Organic price is stable near its 30-day median. Applying HBL, Alfalah, Meezan, or JazzCash at checkout drops your net cost below the 30-day low.",
     }

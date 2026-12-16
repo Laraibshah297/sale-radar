@@ -8,10 +8,10 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from .config import settings
-from .db import get_db
+from .db import SessionLocal, get_db
 from .models import User
 from .security import csrf_token
-from .services import freshness, humanize_age
+from .services import SAMPLE_DATA_NOTICE, freshness, humanize_age, sample_data_active
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -30,7 +30,7 @@ UR = {
     "Price history": "قیمت کی تاریخ", "Offers": "آفرز", "Notify me": "مجھے بتائیں",
     "Live Deals": "لائیو ڈیلز", "Compare": "موازنہ", "Verified price drops": "تصدیق شدہ کم قیمتیں",
     "Bank Discounts": "بینک ڈسکاؤنٹ", "Installments": "اقساط", "PTA Tax": "پی ٹی اے ٹیکس",
-    "Smart Advisor": "سمارٹ مشیر", "Saved": "محفوظ",
+    "Smart Advisor": "سمارٹ مشیر", "Saved": "محفوظ", "Sample data": "نمونہ ڈیٹا",
     "We are not the seller. Prices and stock can change; always verify at the retailer's checkout.":
         "ہم فروخت کنندہ نہیں ہیں۔ قیمت اور اسٹاک بدل سکتے ہیں؛ ہمیشہ ریٹیلر کے چیک آؤٹ پر تصدیق کریں۔",
 }
@@ -52,11 +52,20 @@ templates.env.filters["ago"] = humanize_age
 templates.env.globals.update(settings=settings, freshness=freshness)
 
 
+def _sample_data_active() -> bool:
+    try:
+        with SessionLocal() as db:
+            return sample_data_active(db)
+    except Exception:  # never break a page over the banner check
+        return False
+
+
 def render(request: Request, name: str, ctx: dict | None = None, status_code: int = 200):
     saved_ids = request.session.get("watchlist") or []
     c = {"request": request, "csrf": csrf_token(request), "user": getattr(request.state, "user", None),
          "_": lambda s: t(request, s), "lang": request.session.get("lang", "en"),
-         "flash": request.session.pop("flash", None), "saved_count": len(saved_ids), "saved_ids": saved_ids}
+         "flash": request.session.pop("flash", None), "saved_count": len(saved_ids), "saved_ids": saved_ids,
+         "sample_data": _sample_data_active(), "sample_notice": SAMPLE_DATA_NOTICE}
     c.update(ctx or {})
     return templates.TemplateResponse(request, name, c, status_code=status_code)
 

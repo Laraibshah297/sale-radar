@@ -28,7 +28,11 @@ class Settings:
     DATABASE_URL = _default_db_url()
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me")
     DEFAULT_CURRENCY = "PKR"
-    AUTO_SEED_DEMO = os.environ.get("AUTO_SEED_DEMO", "1" if os.environ.get("VERCEL") else "0") == "1"
+    # The sample catalog is only loaded by default on Vercel *without* a real database.
+    AUTO_SEED_DEMO = os.environ.get("AUTO_SEED_DEMO", "1" if os.environ.get("VERCEL") and not (
+        os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")) else "0") == "1"
+    # Pages of 250 products read per store from a public Shopify product list on each run.
+    PUBLIC_FEED_MAX_PAGES = _int("PUBLIC_FEED_MAX_PAGES", 8)
     API_KEY = os.environ.get("API_KEY", "")
 
     # Freshness rules (hours). An offer older than STALE is labelled stale;

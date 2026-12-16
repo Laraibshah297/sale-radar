@@ -20,7 +20,7 @@ from .pakistan_market import (BANK_CARDS, PTA_DEVICE_PRESETS, ai_buy_verdict, ca
 from .security import hash_password, looks_like_bot, require_csrf, session_id
 from .services import (DEFAULT_KEYS, bank_card_deals, card_for, deal_quality, facets, offer_deal_audit,
                        offers_for_variant, price_history, search_products, smart_budget_advisor,
-                       sort_cards, sponsored_for, top_price_drops)
+                       rate_board, sort_cards, sponsored_for, top_price_drops)
 from .web import current_user, flash, redirect, render
 
 router = APIRouter()
@@ -33,6 +33,21 @@ def _dec(v):
         return None
 
 
+
+def _real_drops(db, deals, limit, max_rates=6):
+    """Keep only products that are in stock and genuinely below their own 30-day typical price,
+    so a "price drops" list never shows a usual-price or sold-out row."""
+    out, boards = [], {}
+    for d in deals:
+        b = rate_board(db, d["card"], max_rates=max_rates)
+        if not b or b["low"] is None or not b["deal"] or b["deal"]["score"] < 85:
+            continue
+        out.append(d)
+        boards[d["card"].product.id] = b
+        if len(out) >= limit:
+            break
+    return out, boards
+
 @router.get("/")
 def home(request: Request, db: Session = Depends(get_db), _u=Depends(current_user)):
     cats = db.scalars(select(Category).order_by(Category.name)).all()
@@ -42,10 +57,14 @@ def home(request: Request, db: Session = Depends(get_db), _u=Depends(current_use
     groups = sorted(groups.items(), key=lambda g: GROUP_ORDER.index(g[0]) if g[0] in GROUP_ORDER else 99)
     retailers = db.scalars(select(Retailer).where(Retailer.status == "active", Retailer.verified)
                            .order_by(Retailer.name)).all()
-    popular, _, _ = search_products(db, "", limit=8)
-    deals = top_price_drops(db, limit=4)
+    popular, _, _ = search_products(db, "", limit=10)
+    deals, boards = _real_drops(db, top_price_drops(db, limit=12), limit=4, max_rates=4)
+    stores_live = db.scalar(select(func.count()).select_from(Retailer).where(Retailer.status == "active")) or 0
+    products_live = db.scalar(select(func.count()).select_from(Product)) or 0
     return render(request, "home.html", {"categories": cats, "groups": groups, "retailers": retailers,
-                                         "popular": popular, "deals": deals, "bank_cards": BANK_CARDS})
+                                         "popular": popular, "deals": deals, "bank_cards": BANK_CARDS,
+                                         "boards": boards, "stores_live": stores_live,
+                                         "products_live": products_live})
 
 
 @router.get("/deals")
@@ -53,8 +72,10 @@ def deals_page(request: Request, cat: str = "", db: Session = Depends(get_db), _
     all_deals = top_price_drops(db, limit=48)
     if cat:
         all_deals = [d for d in all_deals if d["card"].product.category and d["card"].product.category.slug == cat]
+    all_deals, boards = _real_drops(db, all_deals, limit=24)
     cats = db.scalars(select(Category).order_by(Category.name)).all()
-    return render(request, "deals.html", {"deals": all_deals, "categories": cats, "current_cat": cat})
+    return render(request, "deals.html", {"deals": all_deals, "boards": boards, "categories": cats,
+                                          "current_cat": cat})
 
 
 @router.get("/compare")
@@ -133,6 +154,7 @@ def _listing(request, db, *, q, category):
         cards = sort_cards(cards, q, sort)
     total = len(cards)
     cards = cards[(page - 1) * per: page * per]
+    boards = {c.product.id: rate_board(db, c) for c in cards}
     if q and page == 1:
         db.add(SearchLog(query=q[:300], results=total, session_id=session_id(request)))
         db.commit()
@@ -141,7 +163,7 @@ def _listing(request, db, *, q, category):
     active = [(k, v) for k, vals in chosen.items() for v in vals] + [("brand", b) for b in brands]
     base_qs = [(k, v) for k, v in qp.multi_items() if k != "page"]
     return render(request, "listing.html", {
-        "q": q, "category": category, "cards": cards, "total": total, "fuzzy": fuzzy,
+        "q": q, "category": category, "cards": cards, "boards": boards, "total": total, "fuzzy": fuzzy,
         "facets": facets(all_cards, keys), "retailers": retailers, "sponsored": sponsored,
         "page": page, "pages": (total + per - 1) // per, "chosen": chosen, "brands": brands, "active": active,
         "base_qs": base_qs,

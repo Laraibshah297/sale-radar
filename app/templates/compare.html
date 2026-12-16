@@ -2,7 +2,7 @@
 {% block title %}Compare Products Side-by-Side | {{ settings.SITE_NAME }}{% endblock %}
 {% block description %}Compare specifications, lowest delivered prices, 30-day deal quality, and verified store counts side-by-side across Pakistani retailers.{% endblock %}
 {% block content %}
-<h1>⚖ Side-by-Side Product Comparison</h1>
+<h1>Compare side by side</h1>
 <p class="mute">Compare up to 4 products across specs, lowest live prices, 30-day typical prices, and store coverage.</p>
 
 {% if items %}
@@ -54,7 +54,7 @@
       {% for k in spec_keys %}
       <tr>
         <td class="mute">{{ spec_label(k) }}</td>
-        {% for it in items %}<td>{{ (it.p.specs or {}).get(k, '—') }}</td>{% endfor %}
+        {% for it in items %}<td>{{ (it.p.specs or {}).get(k, 'n/a') }}</td>{% endfor %}
       </tr>
       {% endfor %}
     </tbody>
@@ -63,7 +63,7 @@
 {% endif %}
 
 <div class="card">
-  <h3>{% if items %}Add another product to compare{% else %}Select products to compare{% endif %}</h3>
+  <h2 class="h3">{% if items %}Add another product to compare{% else %}Select products to compare{% endif %}</h2>
   <p class="small mute">Click any product below to add it to your side-by-side matrix (up to 4 products).</p>
   <div class="chips">
     {% for c in popular %}

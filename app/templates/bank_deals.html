@@ -2,8 +2,8 @@
 {% block title %}Bank Card & Mobile Wallet Discounts in Pakistan | {{ settings.SITE_NAME }}{% endblock %}
 {% block description %}Stack HBL, Bank Alfalah, Meezan Bank, SCB, UBL, NayaPay, and JazzCash discounts with store promo codes to unlock the lowest net checkout price in Pakistan.{% endblock %}
 {% block content %}
-<h1>💳 Bank Card & Digital Wallet Discount Optimizer</h1>
-<p class="mute">Don't leave bank discounts on the table! Select your Debit/Credit Card or Mobile Wallet below to see the <b>real net checkout price</b> after stacking promo vouchers + bank partner discounts.</p>
+<h1>Bank card &amp; wallet prices</h1>
+<p class="mute">Pick the card or wallet you pay with. Every price below is what you pay at checkout after the store's promo code and that bank's discount.</p>
 
 <div class="chips" style="margin-bottom:14px">
   {% for slug, info in bank_cards.items() %}
@@ -25,7 +25,7 @@
 <div class="grid">
   {% for d in deals %}{% set c = d.card %}
   <a class="pcard" href="/p/{{ c.product.slug }}?card={{ card_slug }}">
-    <div class="img">{% if c.product.image_url %}<img loading="lazy" src="{{ c.product.image_url }}" alt="{{ c.product.title }}" onerror="this.onerror=null;this.src='/static/placeholder.svg'">{% else %}<img loading="lazy" src="/static/placeholder.svg" alt="">{% endif %}</div>
+    <div class="img">{% if c.product.image_url %}<img loading="lazy" width="600" height="600" src="{{ c.product.image_url }}" alt="{{ c.product.title }}" onerror="this.onerror=null;this.src='/static/placeholder.svg'">{% else %}<img loading="lazy" width="200" height="200" src="/static/placeholder.svg" alt="">{% endif %}</div>
     <div class="body">
       <div style="display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap">
         <span class="badge good">Save {{ d.saved|pkr }}</span>

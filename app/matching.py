@@ -48,9 +48,13 @@ def has_variant_attrs(row) -> bool:
     return any(v for v in _variant_attrs(row).values())
 
 
-def find_product_by_model(db: Session, brand: str, model_number: str) -> Product | None:
+def find_product_by_model(db: Session, brand: str, model_number: str, exact_only: bool = False) -> Product | None:
     if not brand or not model_number:
         return None
+    exact = db.scalar(select(Product).where(func.lower(Product.brand) == brand.strip().lower(),
+                                            Product.model_number == model_number.strip()).limit(1))
+    if exact or exact_only:
+        return exact
     cm = compact(model_number)
     for p in db.scalars(select(Product).where(func.lower(Product.brand) == brand.strip().lower())):
         if compact(p.model_number) == cm:
@@ -142,7 +146,10 @@ def create_product(db: Session, row) -> Product:
     return p
 
 
-def match_row(db: Session, row, retailer_id: int, allow_create: bool) -> MatchResult:
+def match_row(db: Session, row, retailer_id: int, allow_create: bool, own_catalog: bool = False) -> MatchResult:
+    """own_catalog: the store sells its own products (a brand store read from its public
+    product list), so a product it hasn't listed before is new: no fuzzy search across
+    other stores, which would also be slow on catalogs of thousands of products."""
     attrs = _variant_attrs(row)
     vkey = variant_key(**attrs)
 
@@ -163,7 +170,7 @@ def match_row(db: Session, row, retailer_id: int, allow_create: bool) -> MatchRe
                                f"Retailer SKU {sku} was matched before")
 
     # 3. Brand + model number
-    product = find_product_by_model(db, row.get("brand", ""), row.get("model_number", ""))
+    product = find_product_by_model(db, row.get("brand", ""), row.get("model_number", ""), exact_only=own_catalog)
     if product:
         same = [v for v in product.variants if v.variant_key == vkey]
         if same:
@@ -179,6 +186,11 @@ def match_row(db: Session, row, retailer_id: int, allow_create: bool) -> MatchRe
         cands = [(v, 80.0, "Same brand + model; variant needs confirming") for v in product.variants]
         return MatchResult(None, "review", "brand_model_ambiguous", 0.6,
                            "Model matched but variant is ambiguous", cands)
+
+    if own_catalog and allow_create and row.get("brand") and row.get("model_number"):
+        p = create_product(db, row)
+        v = create_variant(db, p, row)
+        return MatchResult(v, "matched", "new_product", 1.0, "New product in the store's own catalog")
 
     # 4. Fuzzy candidates (never auto-merged)
     title = norm(row.get("product_title"))

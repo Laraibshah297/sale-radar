@@ -119,6 +119,12 @@ class Retailer(Base):
     open_parcel: Mapped[bool] = mapped_column(Boolean, default=False)  # Open-parcel before payment
     bank_partners: Mapped[str | None] = mapped_column(String(300))  # e.g. "hbl,alfalah,nayapay,jazzcash"
     bnpl_partners: Mapped[str | None] = mapped_column(String(200))  # e.g. "baadmay,alfamall"
+    # True for stores loaded by the demo seeder: their prices, history and perks are simulated,
+    # not supplied by the store. Shown to shoppers and API clients as sample data.
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
+    # True when prices are read from the store's public website (its Shopify product list)
+    # without a data agreement. The store is not a partner, and pages say so.
+    public_feed: Mapped[bool] = mapped_column(Boolean, default=False)
     last_import_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
 

@@ -6,5 +6,5 @@
 <li><b>Reports and messages:</b> what you send us, and your email if you give it.</li>
 <li><b>Merchant accounts:</b> business contact details and login information.</li></ul>
 <h3>Cookies</h3><p>One session cookie is needed for the site to work (language choice, forms and anonymous analytics). We don't use advertising trackers.</p>
-<h3>Retention and your rights</h3><p>Alert data is deleted when you unsubscribe and ask us to remove it. To access or delete your data, contact {{ settings.CONTACT_EMAIL }}.</p>
+<h3>Retention and your rights</h3><p>Alert data is deleted when you unsubscribe and ask us to remove it. To access or delete your data, use the <a href="/contact">contact form</a>{% if "example.com" not in settings.CONTACT_EMAIL %} or email {{ settings.CONTACT_EMAIL }}{% endif %}.</p>
 {% endblock %}
